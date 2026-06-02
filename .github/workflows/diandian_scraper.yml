@@ -39,7 +39,7 @@ jobs:
         DIANDIAN_COOKIES_JSON: ${{ secrets.DIANDIAN_COOKIES_JSON }}
         GOOGLE_WEB_APP_URL: ${{ secrets.GOOGLE_WEB_APP_URL }}
       run: |
-        python 點點.py
+        python diandian.py
 
     # 5. 【選用防呆】若腳本生成了新的 Cookie，將其保存回 Artifacts 供下次排錯使用
     - name: Upload Diagnostic Logs
