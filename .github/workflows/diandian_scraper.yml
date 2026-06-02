@@ -37,6 +37,7 @@ jobs:
         DIANDIAN_USERNAME: ${{ secrets.DIANDIAN_USERNAME }}
         DIANDIAN_PASSWORD: ${{ secrets.DIANDIAN_PASSWORD }}
         DIANDIAN_COOKIES_JSON: ${{ secrets.DIANDIAN_COOKIES_JSON }}
+        GOOGLE_WEB_APP_URL: ${{ secrets.GOOGLE_WEB_APP_URL }}
       run: |
         python 點點.py
 
