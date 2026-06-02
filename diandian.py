@@ -488,7 +488,7 @@ def run_web_scraper_and_force_download():
 def send_data_to_web_app(df_new):
     """ 🌐 [標準穿透版] """
     print("\n🚀 正在透過 Web App 傳送數據至 Google 試算表...")
-    WEB_APP_URL = "https://script.google.com/macros/s/AKfycbynsRFZZ2NX9urWCUXzmHdKGh27xbhWs7b0sytZOT971-c1kNBJZRyYOJrdR-HGRvJD/exec"
+    WEB_APP_URL = os.getenv("GOOGLE_WEB_APP_URL")
     
     if '日期' in df_new.columns:
         df_new['日期'] = pd.to_datetime(df_new['日期']).dt.strftime('%Y/%m/%d')
