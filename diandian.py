@@ -30,8 +30,8 @@ DOWNLOAD_DIR = BASE_DIR
 HEADLESS_MODE = True
 
 # 🔑 自動登入帳密（優先從環境變數讀取，保護資安）
-DIANDIAN_USERNAME = os.getenv("DIANDIAN_USERNAME", "ansonwang@igs.com.tw")
-DIANDIAN_PASSWORD = os.getenv("DIANDIAN_PASSWORD", "diandian666")
+DIANDIAN_USERNAME = os.getenv("DIANDIAN_USERNAME")
+DIANDIAN_PASSWORD = os.getenv("DIANDIAN_PASSWORD")
 
 # =====================================================================
 # 【真人模擬與輔助工具】
