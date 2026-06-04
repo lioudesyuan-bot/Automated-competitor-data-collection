@@ -1,6 +1,6 @@
 # 📊 遊戲數據自動化採集與雲端同步系統使用說明書
 
-本專案是一套基於 Python 爬蟲與 GitHub Actions 的自動化數據採集系統。系統能夠定期抓取**點點數據營收**、**三大遊戲金流排行榜**，以及**從 Telegram 獲取金好運 CSV 資料**，並自動將數據同步寫入至指定的 Google 試算表（透過 Google Apps Script 雲端穿透對接）。
+本專案是一套基於 Python 爬蟲與 GitHub Actions 的自動化數據採集系統。系統能夠定期抓取**點點數據營收**、**三大遊戲金流排行榜**，以及**從 Telegram 獲取金好運 CSV 資料**，並自動將數據同步寫入至指定的 Google 試算表（透過 Google Apps Script 雲端對接）。
 
 ---
 
@@ -70,8 +70,8 @@ playwright install chromium
 
 #### Windows (PowerShell):
 ```powershell
-$env:DIANDIAN_USERNAME="您的點點帳號"
-$env:DIANDIAN_PASSWORD="您的點點密碼"
+$env:DIANDIAN_USERNAME="點點帳號"
+$env:DIANDIAN_PASSWORD="點點密碼"
 $env:GOOGLE_WEB_APP_URL="點點的GAS網頁應用程式網址"
 $env:GAS_WEBAPP_URL="資產100的GAS網頁應用程式網址"
 $env:TG_BOT_TOKEN="您的Telegram機器人Token"
@@ -79,8 +79,8 @@ $env:TG_BOT_TOKEN="您的Telegram機器人Token"
 
 #### macOS / Linux:
 ```bash
-export DIANDIAN_USERNAME="您的點點帳號"
-export DIANDIAN_PASSWORD="您的點點密碼"
+export DIANDIAN_USERNAME="點點帳號"
+export DIANDIAN_PASSWORD="點點密碼"
 export GOOGLE_WEB_APP_URL="點點的GAS網頁應用程式網址"
 export GAS_WEBAPP_URL="資產100的GAS網頁應用程式網址"
 export TG_BOT_TOKEN="您的Telegram機器人Token"
