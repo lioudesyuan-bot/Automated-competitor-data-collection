@@ -21,6 +21,8 @@ def main():
         return
 
     updates = res_data.get("result", [])
+    print(f"📊 成功從 Telegram getUpdates 撈回 {len(updates)} 筆快取訊息。")
+    
     csv_file_id = None
     csv_file_name = None
 
@@ -29,6 +31,7 @@ def main():
         if message and "document" in message:
             doc = message["document"]
             filename = doc.get("file_name", "")
+            print(f"🔍 偵測到對話檔案: {filename}") # 加上這行，可以看到目前快取裡留著什麼檔案
             if filename.lower().endswith('.csv') and "_assetranking_top100_tw" in filename.lower():
                 csv_file_id = doc.get("file_id")
                 csv_file_name = filename
