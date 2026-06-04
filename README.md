@@ -138,7 +138,7 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 
 ### 2. 排程時間與手動執行
 
-系統設定的自動執行時間如下（採用國際標準 UTC 時間，已換算為台灣時間）(延遲時間在12-16小時之間)：
+系統設定的自動執行時間如下（採用國際標準 UTC 時間，已換算為台灣時間）：
 
 * **Telegram 金好運 CSV 同步** (`run_cloud_bot.yml`)
   * **排程時間**：每週二 晚上 18:12（UTC 10:12）
@@ -156,48 +156,53 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 
 ---
 
-## 📡 Google Apps Script (GAS) 接收端配置建議
+## 📡 Google Apps Script (GAS) 接收端配置與部署
 
-為了正確接收上述腳本發送的數據，您的 Google 試算表 Apps Script 專案需建立 `doPost(e)` 方法。
+本專案已隨附接收端部署所需的 Google Apps Script (GAS) 程式碼。您只需在目標 Google 試算表中點擊「擴充功能」➔「Apps Script」，並將對應的代碼貼入部署為「網頁應用程式 (Web App)」即可。
 
-### 接收端的資料格式對照：
+### 1. 點點數據接收端代碼 (營收對比圖表)
+* * **API 網址對應 Secret**：`GOOGLE_WEB_APP_URL`
+* **工作表結構與功能**：
+  * **寫入「每日營收」**：會自動對齊日期與遊戲欄位，寫入後按日期遞增排序。
+  * **自動週/月智慧結算**：程式會自動統計週營收及月營收，並更新至 **「每週營收」** 與 **「每月營收」** 工作表（歷史週月數據不更動）。
+  * **資料傳遞格式**：
+  * **Content-Type**: `application/json`
+  * **JSON 格式**:
+    ```json
+    {
+      "headers": ["日期", "遊戲A", "遊戲B"],
+      "rows": [
+        ["2026/05/19", 150000, 80000],
+        ["2026/05/20", 160000, 85000]
+      ]
+    }
+    ```
 
-#### A. 點點數據 (`diandian.py` 發送)
-* **Content-Type**: `application/json`
-* **JSON 格式**:
-  ```json
-  {
-    "headers": ["日期", "遊戲A", "遊戲B"],
-    "rows": [
-      ["2026/05/19", 150000, 80000],
-      ["2026/05/20", 160000, 85000]
-    ]
-  }
-  ```
-
-#### B. 金流排行榜 (`LeaderBoard26-5-19.py` 發送)
-* **Content-Type**: `application/json`
-* **JSON 格式**:
-  ```json
-  {
-    "n1_Name": ["玩家1", "玩家2"],
-    "n1_Value": ["1000", "800"],
-    "n2_Name": ["玩家A", "玩家B"],
-    "n2_Value": [5000, 4000],
-    "n3_Name": ["玩家X", "玩家Y"],
-    "n3_Value": [9000, 7000]
-  }
-  ```
-
-#### C. Telegram CSV (`tg_to_gas_cloud.py` 發送)
-* **Content-Type**: `text/plain`
-* **資料格式** (第一行為自訂日期欄，其後為 CSV 內容)：
-  ```text
-  FILE_DATE:20260520
-  Rank,NickName,Score
-  1,玩家甲,999999
-  2,玩家乙,888888
-  ```
+### 2. 排行榜與 Telegram CSV 接收端代碼 (資產100)
+* * **API 網址對應 Secret**：`GAS_WEBAPP_URL`
+* **工作表結構與功能**：
+  * 支援雙格式相容接收（ JSON 或 CSV 文字）。
+  * **處理 JSON (三大娛樂城排行榜)**：接收來自 `LeaderBoard26-5-19.py` 的資料。以執行當天日期為主，計算**商人水位**及**玩家水位**，寫入到工作表 **「更新水位」**、**「商人水位」**與 **「玩家水位」** 中。
+  * **處理 CSV (金好運 TOP100 資產排行)**：接收來自 `tg_to_gas_cloud.py` 的 Telegram CSV 文字流。若第一行以 `FILE_DATE:YYYYMMDD` 開頭，則解析出對應的歷史數據日期（備援為今日日期）。計算 CSV 檔案內的前 20 名資產加總（商人水位）與 21-100 名加總（玩家水位），寫入 **「商人水位」** 與 **「玩家水位」** 的 **金好運** 欄位中。
+* **資料傳遞格式**：
+  * **A. JSON 排行榜格式 (Content-Type: `application/json`)**：
+    ```json
+    {
+      "n1_Name": ["玩家1", "玩家2"],
+      "n1_Value": ["1000", "800"],
+      "n2_Name": ["玩家A", "玩家B"],
+      "n2_Value": [5000, 4000],
+      "n3_Name": ["玩家X", "玩家Y"],
+      "n3_Value": [9000, 7000]
+    }
+    ```
+  * **B. Telegram CSV 格式 (Content-Type: `text/plain`)**：
+    ```text
+    FILE_DATE:20260520
+    排名,角色名稱,資產
+    1,玩家甲,999999
+    2,玩家乙,888888
+    ```
 
 ---
 
