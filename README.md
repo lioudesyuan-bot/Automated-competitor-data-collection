@@ -1,4 +1,4 @@
-# 📊 遊戲數據自動化採集與雲端同步系統使用說明書
+# 📊 競品數據自動化採集與雲端同步系統使用說明書
 
 本專案是一套基於 Python 爬蟲與 GitHub Actions 的自動化數據採集系統。系統能夠定期抓取**點點數據營收**、**三大遊戲金流排行榜**，以及**從 Telegram 獲取金好運 CSV 資料**，並自動將數據同步寫入至指定的 Google 試算表（透過 Google Apps Script 雲端對接）。
 
@@ -17,7 +17,7 @@
 
 ---
 
-## 🛠️ 三大自動化模組詳細說明
+## 🛠️ 自動化模組說明
 
 ### 1. 點點數據營收爬蟲 (`diandian.py`)
 * **主要功能**：
@@ -102,7 +102,7 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 
 ---
 
-## 🔑 關鍵：點點數據 Cookie 免密碼登入機制
+## 🔑 點點數據 Cookie 登入機制
 
 由於點點數據網站有時會觸發**「圖形驗證碼/滑塊驗證」**，這會導致部署在 GitHub Actions 的無頭瀏覽器（Headless Chrome）因無法手動滑動而登入失敗。
 
@@ -120,10 +120,10 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 
 ## 🚀 GitHub Actions 雲端自動化設定
 
-本專案已完全配置 GitHub Actions，您只需將專案上傳至 GitHub，並在倉庫設定中配置 Secrets 即可啟用定時執行。
+本專案已配置 GitHub Actions可啟用定時執行。
 
 ### 1. 配置 GitHub Secrets
-請前往您的 GitHub 專案網頁 ➔ **Settings** ➔ **Secrets and variables** ➔ **Actions**，點擊 **New repository secret**，依次加入以下密鑰：
+下列為各密鑰，如需修改請前往您的 GitHub 專案網頁 ➔ Settings ➔ Secrets and variables ➔ Actions：
 
 | Secret 名稱 | 說明 | 適用腳本 |
 | :--- | :--- | :--- |
@@ -138,7 +138,7 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 
 ### 2. 排程時間與手動執行
 
-系統設定的自動執行時間如下（採用國際標準 UTC 時間，已換算為台灣時間）：
+系統設定的自動執行時間如下（採用國際標準 UTC 時間，已換算為台灣時間）（延遲約12-16小時）：
 
 * **Telegram 金好運 CSV 同步** (`run_cloud_bot.yml`)
   * **排程時間**：每週二 晚上 18:12（UTC 10:12）
@@ -158,9 +158,9 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 
 ## 📡 Google Apps Script (GAS) 接收端配置與部署
 
-本專案已隨附接收端部署所需的 Google Apps Script (GAS) 程式碼。您只需在目標 Google 試算表中點擊「擴充功能」➔「Apps Script」，並將對應的代碼貼入部署為「網頁應用程式 (Web App)」即可。
+本專案已連接部署所需的 Google Apps Script (GAS) 程式碼。如需更改請在目標 Google 試算表中點擊「擴充功能」➔「Apps Script」，部署為「網頁應用程式 (Web App)」即可(獲得的連結更新配置於GitHub Secrets)。
 
-### 1. 點點數據接收端代碼 (營收對比圖表)
+### 1. 點點數據接收端代碼 (營收對比)
 * * **API 網址對應 Secret**：`GOOGLE_WEB_APP_URL`
 * **工作表結構與功能**：
   * **寫入「每日營收」**：會自動對齊日期與遊戲欄位，寫入後按日期遞增排序。
