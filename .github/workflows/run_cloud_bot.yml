@@ -37,5 +37,7 @@ jobs:
         # 🔒 將 GitHub Secrets 的密鑰安全注入環境變數中
         TG_API_ID: ${{ secrets.TG_API_ID }}
         TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        TG_SESSION_STRING: ${{ secrets.TG_SESSION_STRING }}
         GAS_WEBAPP_URL: ${{ secrets.GAS_WEBAPP_URL }}
+        
       run: python tg_to_gas_cloud.py
