@@ -13,7 +13,7 @@ if sys.platform == 'win32':
 # 建議將這些機密資訊放在 .env 檔案中，並使用 python-dotenv 讀取
 API_ID = os.environ.get("TG_API_ID") 
 API_HASH = os.environ.get("TG_API_HASH") 
-GAS_WEBAPP_URL = os.environ.get("GAS_WEBAPP_URL")
+GAS_WEBAPP_URL = https://script.google.com/macros/s/AKfycbwUI-WC59MpTkNyCV3pSTbZydzz6jyh1EgEaN27hn3FjPUF6Xb69rwSkc-dPwJpeSES/exec
 
 # 啟動前檢查環境變數是否齊全
 if not all([API_ID, API_HASH, GAS_WEBAPP_URL]):
