@@ -5,23 +5,31 @@ import re
 import aiohttp
 from pyrogram import Client, filters
 
-# 1. 針對 Windows 系統的相容性修正
+# 1. 針對 Windows 系統的相容性修正 (本機測試用)
 if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 # ================= 設定區塊 =================
-# 建議將這些機密資訊放在 .env 檔案中，並使用 python-dotenv 讀取
 API_ID = os.environ.get("TG_API_ID") 
 API_HASH = os.environ.get("TG_API_HASH") 
+# GAS 網址可以直接寫死在這裡沒問題
 GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwUI-WC59MpTkNyCV3pSTbZydzz6jyh1EgEaN27hn3FjPUF6Xb69rwSkc-dPwJpeSES/exec"
+SESSION_STRING = os.environ.get("TG_SESSION_STRING")
 
 # 啟動前檢查環境變數是否齊全
-if not all([API_ID, API_HASH, GAS_WEBAPP_URL]):
-    print("❌ 錯誤：請確保已設定 TG_API_ID, TG_API_HASH 與 GAS_WEBAPP_URL 環境變數。")
+if not all([API_ID, API_HASH, GAS_WEBAPP_URL, SESSION_STRING]):
+    print("❌ 錯誤：缺少環境變數！請檢查 TG_API_ID, TG_API_HASH 與 TG_SESSION_STRING 是否都已設定。")
     sys.exit(1)
 
-# 初始化 Userbot (確保 API_ID 轉回整數)
-app = Client("my_userbot_session", api_id=int(API_ID), api_hash=API_HASH)
+# 🔑 初始化 Userbot：這裡是最關鍵的修正！
+# 必須傳入 session_string 才能讓 GitHub Actions 免驗證碼登入
+app = Client(
+    "my_cloud_session",
+    session_string=SESSION_STRING, # <--- 繞過驗證碼的靈魂核心
+    api_id=int(API_ID),
+    api_hash=API_HASH,
+    in_memory=True                 # <--- 雲端環境強烈建議開啟，不產生多餘實體檔案
+)
 # ============================================
 
 # 監聽群組內的所有「檔案 (Document)」訊息
@@ -79,5 +87,5 @@ async def catch_csv_and_send_to_gas(client, message):
             
         print("=" * 50)
 
-print("🚀 Userbot 正在啟動，開始即時監聽群組...")
+print("🚀 雲端 Userbot 正在啟動，開始即時監聽群組...")
 app.run()
