@@ -1,77 +1,83 @@
+import asyncio
+import sys
 import os
-import requests
 import re
+import aiohttp
+from pyrogram import Client, filters
 
-BOT_TOKEN = os.environ.get("TG_BOT_TOKEN")
+# 1. 針對 Windows 系統的相容性修正
+if sys.platform == 'win32':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+# ================= 設定區塊 =================
+# 建議將這些機密資訊放在 .env 檔案中，並使用 python-dotenv 讀取
+API_ID = os.environ.get("TG_API_ID") 
+API_HASH = os.environ.get("TG_API_HASH") 
 GAS_WEBAPP_URL = os.environ.get("GAS_WEBAPP_URL")
 
-def main():
-    if not BOT_TOKEN or not GAS_WEBAPP_URL:
-        print("❌ 錯誤：找不到環境變數 TG_BOT_TOKEN 或 GAS_WEBAPP_URL")
-        return
+# 啟動前檢查環境變數是否齊全
+if not all([API_ID, API_HASH, GAS_WEBAPP_URL]):
+    print("❌ 錯誤：請確保已設定 TG_API_ID, TG_API_HASH 與 GAS_WEBAPP_URL 環境變數。")
+    sys.exit(1)
 
-    print("🚀 雲端特工啟動，正在主動向 Telegram 撈取最新訊息...")
+# 初始化 Userbot (確保 API_ID 轉回整數)
+app = Client("my_userbot_session", api_id=int(API_ID), api_hash=API_HASH)
+# ============================================
+
+# 監聽群組內的所有「檔案 (Document)」訊息
+@app.on_message(filters.group & filters.document)
+async def catch_csv_and_send_to_gas(client, message):
     
-    get_updates_url = f"https://api.telegram.org/bot{BOT_TOKEN}/getUpdates"
-    try:
-        response = requests.get(get_updates_url)
-        res_data = response.json()
-    except Exception as e:
-        print(f"❌ 連線至 Telegram 失敗: {e}")
+    # 確保發送這個檔案的是機器人
+    if not (message.from_user and message.from_user.is_bot):
         return
 
-    updates = res_data.get("result", [])
-    print(f"📊 成功從 Telegram getUpdates 撈回 {len(updates)} 筆快取訊息。")
+    doc = message.document
+    filename = doc.file_name
     
-    csv_file_id = None
-    csv_file_name = None
-
-    for update in reversed(updates):
-        message = update.get("message")
-        if message and "document" in message:
-            doc = message["document"]
-            filename = doc.get("file_name", "")
-            print(f"🔍 偵測到對話檔案: {filename}") # 加上這行，可以看到目前快取裡留著什麼檔案
-            if filename.lower().endswith('.csv') and "_assetranking_top100_tw" in filename.lower():
-                csv_file_id = doc.get("file_id")
-                csv_file_name = filename
-                break
-
-    if not csv_file_id:
-        print("⚠️ 提示：最近的 Telegram 紀錄中沒有發現符合的金好運 CSV 檔案。")
+    if not filename:
         return
 
-    print(f"🎯 成功精準鎖定金好運 CSV 檔案: {csv_file_name}")
-
-    # 從檔名開頭精準擷取 8 位數日期
-    date_match = re.match(r"^(\d{8})_", csv_file_name)
-    if not date_match:
-        print(f"❌ 錯誤：檔名 '{csv_file_name}' 開頭不符合 8 位數年月日格式。")
-        return
-    
-    file_date_str = date_match.group(1)  # 取得 "20260520"
-    print(f"📅 解析出該 CSV 的資料日期為: {file_date_str[:4]}/{file_date_str[4:6]}/{file_date_str[6:]}")
-
-    # 取得下載路徑
-    get_file_url = f"https://api.telegram.org/bot{BOT_TOKEN}/getFile?file_id={csv_file_id}"
-    file_res = requests.get(get_file_url).json()
-    file_path = file_res["result"]["file_path"]
-    download_url = f"https://api.telegram.org/file/bot{BOT_TOKEN}/{file_path}"
-
-    print("📥 正在讀取檔案內容並發送至 Google 試算表...")
-    try:
-        raw_bytes = requests.get(download_url).content
-        csv_text = raw_bytes.decode('utf-8')
+    # 精準判斷：副檔名為 csv 且檔名包含特定字串
+    if filename.lower().endswith('.csv') and "_assetranking_top100_tw" in filename.lower():
+        print("=" * 50)
+        print(f"🎯 瞬間攔截到目標 CSV 檔案: {filename}")
         
-        # 💡【終極大絕招】：把日期當作 CSV 的第一行文字內容，死死綁定在一起！
+        # 從檔名開頭擷取 8 位數日期
+        date_match = re.match(r"^(\d{8})_", filename)
+        if not date_match:
+            print(f"❌ 錯誤：檔名 '{filename}' 開頭不符合 8 位數年月日格式。")
+            return
+        
+        file_date_str = date_match.group(1)
+        print(f"📅 解析出該 CSV 的資料日期為: {file_date_str[:4]}/{file_date_str[4:6]}/{file_date_str[6:]}")
+        
+        # 將檔案下載到「記憶體」中
+        print("📥 正在從 Telegram 伺服器下載檔案內容...")
+        try:
+            file_io = await client.download_media(message, in_memory=True)
+            # 加上 errors='replace' 防止因為特殊字元導致 decode 崩潰
+            csv_text = file_io.getvalue().decode('utf-8', errors='replace')
+        except Exception as e:
+            print(f"❌ 下載或解碼檔案時發生錯誤: {e}")
+            return
+        
+        # 將日期塞進第一行
         payload_text = f"FILE_DATE:{file_date_str}\n{csv_text}"
         
-        headers = {'Content-Type': 'text/plain; charset=utf-8'}
-        gas_res = requests.post(GAS_WEBAPP_URL, data=payload_text.encode('utf-8'), headers=headers)
-        
-        print(f"🎉 Google Apps Script 回應: {gas_res.text}")
-    except Exception as e:
-        print(f"❌ 轉發至 GAS 時發生異常: {e}")
+        # 非同步發送至 Google Apps Script
+        print("🚀 正在發送至 Google 試算表...")
+        try:
+            async with aiohttp.ClientSession() as session:
+                headers = {'Content-Type': 'text/plain; charset=utf-8'}
+                async with session.post(GAS_WEBAPP_URL, data=payload_text.encode('utf-8'), headers=headers) as response:
+                    response.raise_for_status() 
+                    gas_res_text = await response.text()
+                    print(f"🎉 Google Apps Script 回應: {gas_res_text}")
+        except Exception as e:
+            print(f"❌ 轉發至 GAS 時發生異常: {e}")
+            
+        print("=" * 50)
 
-if __name__ == '__main__':
-    main()
+print("🚀 Userbot 正在啟動，開始即時監聽群組...")
+app.run()
