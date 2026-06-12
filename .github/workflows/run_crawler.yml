@@ -34,7 +34,7 @@ jobs:
 
     - name: 5. 執行 Python 爬蟲並同步至雲端試算表
       env:
-        # 🎯【關鍵修正】：把 GitHub 的 Secret 鑰匙傳遞給 Python 腳本的環境變數
+        #  GitHub Secrets環境變數
         GAS_WEBAPP_URL: ${{ secrets.GAS_WEBAPP_URL }}
       run: |
         python LeaderBoard26-5-19.py
