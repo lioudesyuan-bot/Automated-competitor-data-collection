@@ -6,9 +6,7 @@ import time
 import datetime
 import requests
 import json
-import gspread
-from openpyxl import Workbook
-from oauth2client.service_account import ServiceAccountCredentials
+from openpyxl import Workbook #Excel(暫未使用)
 
 # 提早初始化所有陣列，徹底根除 NameError
 n1_Name, n1_Value = [], []
