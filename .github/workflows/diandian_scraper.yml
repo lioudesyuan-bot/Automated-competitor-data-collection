@@ -3,9 +3,8 @@ name: diandian Data Auto Scraper
 # 觸發條件
 on:
   schedule:
-    # 📌 每週四台灣時間早上 9:00 執行 (國際標準時間 UTC 01:00)
-    - cron: '14 10 * * 2'
-  workflow_dispatch: # 支援在 GitHub 網頁上手動點擊按鈕立即執行
+   - cron: '14 10 * * 2'
+  workflow_dispatch: #  GitHub手動點擊按鈕執行
 
 jobs:
   run-scraper:
@@ -33,7 +32,7 @@ jobs:
     # 4. 執行網頁爬蟲並同步至 Google 試算表
     - name: Run Scraper Script
       env:
-        # 將祕密安全地帶入環境變數
+        #  GitHub Secrets環境變數
         DIANDIAN_USERNAME: ${{ secrets.DIANDIAN_USERNAME }}
         DIANDIAN_PASSWORD: ${{ secrets.DIANDIAN_PASSWORD }}
         DIANDIAN_COOKIES_JSON: ${{ secrets.DIANDIAN_COOKIES_JSON }}
