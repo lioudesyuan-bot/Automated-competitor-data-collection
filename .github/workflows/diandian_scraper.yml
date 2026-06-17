@@ -3,7 +3,7 @@ name: diandian Data Auto Scraper
 # 觸發條件
 on:
   schedule:
-   - cron: '18 16 * * 2'
+   - cron: '18 18 * * 2'
   workflow_dispatch: #  GitHub手動點擊按鈕執行
 
 jobs:
