@@ -4,7 +4,7 @@ name: Telegram CSV to GAS Cloud Flow
 on:
   schedule:
     # 💡 這裡採用國際標準 Cron 表達式 (時間為 UTC 零時區，台灣時間要 -8 小時)
-    - cron: '12 16 * * 2'
+    - cron: '12 18 * * 2'
   
   # ✅ 保留手動觸發按鈕，方便你隨時想測就測
   workflow_dispatch:
