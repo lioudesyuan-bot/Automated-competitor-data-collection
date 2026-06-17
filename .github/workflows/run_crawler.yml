@@ -2,7 +2,7 @@ name: 每週三自動金流爬蟲排程
 
 on:
   schedule:
-    - cron: '21 14 * * 2'
+    - cron: '21 16 * * 2'
   workflow_dispatch:
 
 env:
