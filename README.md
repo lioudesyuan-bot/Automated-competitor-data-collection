@@ -40,7 +40,7 @@
 
 ### 3. Telegram 金好運 CSV 同步機器人 (`tg_to_gas_cloud.py`)
 * **主要功能**：
-  * 利用 Telegram Bot API 的 `getUpdates` 撈取機器人最近收到的訊息。
+  * 利用 Telegram Bot  撈取最近收到的訊息。
   * 尋找副檔名為 `.csv` 且檔名包含 `_assetranking_top100_tw` 的金好運排行榜檔案。
   * 透過正則表達式，自動從檔名開頭解析 **8 位數日期**（例如 `20260520_...csv` ➔ `2026/05/20`）。
   * 下載 CSV 檔案，將解析出的日期標記（`FILE_DATE:YYYYMMDD`）拼接到 CSV 最前行，以 Plain Text (UTF-8) 格式發送給 Google Apps Script。
@@ -74,7 +74,9 @@ $env:DIANDIAN_USERNAME="點點帳號"
 $env:DIANDIAN_PASSWORD="點點密碼"
 $env:GOOGLE_WEB_APP_URL="點點的GAS網頁應用程式網址"
 $env:GAS_WEBAPP_URL="資產100的GAS網頁應用程式網址"
-$env:TG_BOT_TOKEN="您的Telegram機器人Token"
+$env:TG_API_ID="申請的API_ID"
+$env:TG_API_HASH="申請的API_HASH"
+$env:TG_SESSION_STRING="使用簡報提供的程式碼提取SESSION_STRING"
 ```
 
 #### macOS / Linux:
@@ -83,7 +85,12 @@ export DIANDIAN_USERNAME="點點帳號"
 export DIANDIAN_PASSWORD="點點密碼"
 export GOOGLE_WEB_APP_URL="點點的GAS網頁應用程式網址"
 export GAS_WEBAPP_URL="資產100的GAS網頁應用程式網址"
-export TG_BOT_TOKEN="您的Telegram機器人Token"
+export TG_API_ID="申請的API_ID"
+export TG_API_HASH="申請的API_HASH"
+export TG_SESSION_STRING="使用簡報提供的程式碼提取SESSION_STRING"
+       
+
+
 ```
 
 ### 步驟 4：執行腳本
@@ -132,7 +139,9 @@ export TG_BOT_TOKEN="您的Telegram機器人Token"
 | `DIANDIAN_USERNAME` | 點點數據帳號 | `diandian.py` |
 | `DIANDIAN_PASSWORD` | 點點數據密碼 | `diandian.py` |
 | `DIANDIAN_COOKIES_JSON` | 本地產出的 `diandian_cookies.json` 內容 (文字格式) | `diandian.py` (強烈推薦配置) |
-| `TG_BOT_TOKEN` | 您的 Telegram 機器人 Token | `tg_to_gas_cloud.py` |
+| `TG_API_ID` | 申請bot產生的API_ID | `tg_to_gas_cloud.py` |
+| `TG_API_HASH` | 申請bot產生的API_HASH | `tg_to_gas_cloud.py` |
+| `TG_SESSION_STRING` | 使用簡報提供的程式碼提取SESSION_STRING | `tg_to_gas_cloud.py` |
 
 ---
 
