@@ -302,6 +302,37 @@ def run_web_scraper_and_force_download():
             
         page = context.new_page()
         page.set_viewport_size({"width": 1440, "height": 900})
+
+       
+        # 請求攔截器（屏蔽廣告、追蹤器與字型檔，解決 CORS 與加載錯誤）
+        def block_unnecessary_requests(route):
+            request = route.request
+            resource_type = request.resource_type
+            url = request.url.lower()
+            
+            # 1. 屏蔽字型檔（避免 static.diandian.com 字型報錯）
+            if resource_type == "font" or url.endswith((".woff2", ".woff", ".ttf")):
+                route.abort()
+                return
+                
+            # 2. 屏蔽第三方廣告與追蹤腳本（LinkedIn, Google Analytics 等）
+            black_list = [
+                "googletagmanager.com",
+                "google-analytics.com",
+                "linkedin.com",
+                "px.ads.linkedin.com",
+                "doubleclick.net"
+            ]
+            if any(domain in url for domain in black_list):
+                route.abort()
+                return
+                
+            # 放行正常請求
+            route.continue_()
+
+        # 啟動網頁層級的路由攔截
+        page.route("**/*", block_unnecessary_requests)
+       
         
         page.on("console", lambda msg: print(f"[Page Console] {msg.type}: {msg.text}") if msg.type in ["error", "warning"] or "input" in msg.text.lower() else None)
         page.on("pageerror", lambda err: print(f"[Page Error] {err}"))
