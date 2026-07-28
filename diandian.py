@@ -35,7 +35,7 @@ DIANDIAN_PASSWORD = os.getenv("DIANDIAN_PASSWORD")
 
 # 📅 【日期範圍設定區】
 START_DATE = "2024-12-30"  # 開始日期 (預設: None)
-END_DATE = "2025-08-31"    # 結束日期 (預設: None)
+END_DATE = "2025-05-31"    # 結束日期 (預設: None)
 
 
 
