@@ -33,6 +33,16 @@ HEADLESS_MODE = True
 DIANDIAN_USERNAME = os.getenv("DIANDIAN_USERNAME")
 DIANDIAN_PASSWORD = os.getenv("DIANDIAN_PASSWORD")
 
+# 📅 【日期範圍設定區】
+START_DATE = "2025-07-25"  # 開始日期 
+END_DATE = "2026-07-25"    # 結束日期 
+
+
+
+# 🎥 【除錯錄影設定區】 (True: 開啟全過程錄影，儲存至 recordings/ 目錄 / False: 關閉錄影)
+ENABLE_RECORDING = False
+RECORDINGS_DIR = os.path.join(DOWNLOAD_DIR, "recordings")
+
 # =====================================================================
 # 【真人模擬與輔助工具】
 # =====================================================================
@@ -89,6 +99,159 @@ def simulate_human_scrolling(page):
     except Exception as e:
         print(f"⚠️ [真人模擬] 模擬滾動瀏覽時發生非致命錯誤: {e}")
 
+def resolve_year_for_date(m, d, start_date_str, end_date_str):
+    """ 📅 [跨年份日期智慧推導器] """
+    if not start_date_str or not end_date_str:
+        return 2026
+    try:
+        s_date = datetime.strptime(str(start_date_str).replace('/', '-'), "%Y-%m-%d")
+        e_date = datetime.strptime(str(end_date_str).replace('/', '-'), "%Y-%m-%d")
+        
+        s_year, s_month = s_date.year, s_date.month
+        e_year, e_month = e_date.year, e_date.month
+        
+        if s_year == e_year:
+            return s_year
+            
+        if m >= s_month:
+            return s_year
+        else:
+            return e_year
+    except Exception:
+        return 2026
+
+def get_target_url_with_dates(url, start_date, end_date):
+    """ 🌐 [URL 日期參數建構器] """
+    if not start_date or not end_date:
+        return url
+    s_str = str(start_date).strip().replace('/', '-')
+    e_str = str(end_date).strip().replace('/', '-')
+    
+    try:
+        parsed = urlparse(url)
+        params = parse_qs(parsed.query)
+        params['startDate'] = [s_str]
+        params['endDate'] = [e_str]
+        params['beginDate'] = [s_str]
+        params['sDate'] = [s_str]
+        params['eDate'] = [e_str]
+        
+        new_query = "&".join(f"{k}={v[0]}" for k, v in params.items())
+        return f"{parsed.scheme}://{parsed.netloc}{parsed.path}?{new_query}"
+    except Exception:
+        return url
+
+def select_custom_date_range(page, start_date, end_date):
+    """ 📅 [自訂日期範圍切換與校正] """
+    if not start_date or not end_date:
+        print("ℹ️ [日期設定] 未設定自訂日期範圍 (START_DATE / END_DATE 仍為 None)，將採用網頁預設日期區間。")
+        return
+        
+    start_str = str(start_date).strip().replace('/', '-')
+    end_str = str(end_date).strip().replace('/', '-')
+    
+    print(f"📅 [日期設定] 正在將網頁日期範圍切換為：{start_str} 至 {end_str} ...")
+    try:
+        close_ad_popups(page)
+
+        # 1. 確保切換至「日」頁籤 (Daily Tab)
+        try:
+            day_tab = page.locator(".el-radio-button:has-text('日'), button:has-text('日'), span:has-text('日')").first
+            if day_tab.is_visible():
+                day_tab.click(force=True)
+                page.wait_for_timeout(500)
+        except Exception:
+            pass
+        
+        # 2. 定位與點擊日期選擇器組件
+        date_editor = page.locator(".el-range-editor, .el-date-editor, [class*='range-editor'], [class*='date-picker']").first
+        if not date_editor.is_visible():
+            date_editor = page.locator("text=/\\d{4}年\\d{2}月\\d{2}日/").first
+            
+        if date_editor.is_visible():
+            date_editor.click(force=True)
+            page.wait_for_timeout(800)
+            
+            # 3. 實體模擬打字輸入與 Enter 提交
+            range_inputs = page.locator(".el-range-input")
+            if range_inputs.count() >= 2:
+                start_in = range_inputs.nth(0)
+                start_in.click(force=True)
+                page.keyboard.press("Control+A")
+                page.keyboard.press("Backspace")
+                start_in.type(start_str, delay=50)
+                page.wait_for_timeout(300)
+
+                end_in = range_inputs.nth(1)
+                end_in.click(force=True)
+                page.keyboard.press("Control+A")
+                page.keyboard.press("Backspace")
+                end_in.type(end_str, delay=50)
+                page.wait_for_timeout(300)
+                
+                end_in.press("Enter")
+                page.wait_for_timeout(500)
+
+            # 4. 透過 Vue 2 元件實體與 DOM 事件觸發雙重連動補強
+            page.evaluate(f"""([sStr, eStr]) => {{
+                const sDate = new Date(sStr + 'T00:00:00');
+                const eDate = new Date(eStr + 'T00:00:00');
+                
+                const editors = document.querySelectorAll('.el-range-editor, .el-date-editor, [class*="range-editor"]');
+                editors.forEach(el => {{
+                    if (el.__vue__) {{
+                        const vm = el.__vue__;
+                        if (vm.$emit) {{
+                            vm.$emit('input', [sDate, eDate]);
+                            vm.$emit('change', [sDate, eDate]);
+                        }}
+                        if (typeof vm.handleConfirm === 'function') {{ vm.handleConfirm(); }}
+                    }}
+                }});
+
+                const inputs = document.querySelectorAll('.el-range-input, input[placeholder*="开始"], input[placeholder*="開始"]');
+                if (inputs.length >= 2) {{
+                    inputs[0].value = sStr;
+                    inputs[0].dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    inputs[0].dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    inputs[0].dispatchEvent(new Event('blur', {{ bubbles: true }}));
+                    inputs[1].value = eStr;
+                    inputs[1].dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    inputs[1].dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    inputs[1].dispatchEvent(new Event('blur', {{ bubbles: true }}));
+                }}
+            }}""", [start_str, end_str])
+            
+            page.wait_for_timeout(500)
+
+        # 5. 點擊「確定」按鈕（若出現彈窗）
+        confirm_btn = page.locator("button:has-text('確定'), button:has-text('确定'), .el-picker-panel__footer button.el-button--primary").first
+        if confirm_btn.is_visible():
+            confirm_btn.click(force=True)
+            page.wait_for_timeout(800)
+            
+        # 6. 點擊畫面空白邊角關閉下拉選單 (避免使用 Escape 鍵撤銷未提交的更動)
+        page.mouse.click(10, 10)
+        page.wait_for_timeout(500)
+
+        print("⏳ [日期設定] 日期已提交，等待圖表與數據重新載入...")
+        try: page.locator(".spinner").wait_for(state="hidden", timeout=15000)
+        except Exception: pass
+        try: page.locator(".el-loading-mask").wait_for(state="hidden", timeout=10000)
+        except Exception: pass
+        
+        page.wait_for_timeout(3000)
+
+        # 5. 驗證 UI 當前日期文字
+        try:
+            current_ui_date = date_editor.inner_text().strip() if (date_editor and date_editor.is_visible()) else "未知"
+            print(f"✅ [日期設定] 網頁介面當前顯示之日期區間標籤為：[{current_ui_date}]")
+        except Exception:
+            pass
+
+    except Exception as e:
+        print(f"⚠️ [日期設定] 自動切換日期時發生非致命錯誤: {e}")
+
 def check_and_ensure_login(page, context):
     """ 🔑 [登入防護與 Cookie 同步機制] """
     print("🔍 正在檢測登入狀態...")
@@ -98,6 +261,24 @@ def check_and_ensure_login(page, context):
     current_url = page.url
     is_login_page = "login" in current_url.lower() or "register" in current_url.lower()
     
+    # 記錄原始網址，登入成功後跳轉回原網址而非固定的 TARGET_URL
+    original_url = TARGET_URL
+    if not is_login_page:
+        original_url = current_url
+    else:
+        # 如果一開始就在登入頁，嘗試從 URL 參數中的 redirect 解析原網址
+        try:
+            parsed_url = urlparse(current_url)
+            params = parse_qs(parsed_url.query)
+            if "redirect" in params:
+                redirect_path = unquote(params["redirect"][0])
+                if redirect_path.startswith("http"):
+                    original_url = redirect_path
+                else:
+                    original_url = f"https://app.diandian.com{redirect_path}"
+        except Exception as e:
+            print(f"⚠️ 解析 redirect 參數時發生錯誤: {e}")
+            
     has_login_indicator = page.evaluate("""() => {
         const textToFind = ['登录/注册', '登錄/註冊', '登录', '登錄', '立即登录', '立即登錄'];
         const elements = Array.from(document.querySelectorAll('button, span, a, div, li'));
@@ -222,9 +403,18 @@ def check_and_ensure_login(page, context):
         }""")
         
         if has_login_indicator_now:
-            print("\n❌ 錯誤：後台自動登入失敗！系統可能觸發了「圖形驗證碼/驗證滑塊」。")
-            print("💡 請在本地端執行此指令更新 Cookie 後，將新的 Cookie 貼入 GitHub Secrets 中。\n")
-            raise RuntimeError("GitHub Actions 登入失敗：需要手動驗證滑塊。")
+            if not HEADLESS_MODE:
+                print("\n⚠️ 【人機驗證提醒】系統觸發了圖形驗證碼或驗證滑塊！")
+                print("👉 請在已開啟的瀏覽器視窗中手動完成驗證碼/滑塊驗證與登入。")
+                print("💡 完成登入並跳轉回到數據頁後，請回到此終端機按下 [Enter] 鍵繼續...\n")
+                try:
+                    input("👉 按下 [Enter] 鍵繼續...")
+                except Exception:
+                    page.wait_for_timeout(15000)
+            else:
+                print("\n❌ 錯誤：後台無頭模式登入失敗！系統觸發了「圖形驗證碼/驗證滑塊」。")
+                print("💡 請將 HEADLESS_MODE 改為 False (前台模式) 以進行首航手動驗證登入。\n")
+                raise RuntimeError("無頭模式登入失敗：需要手動驗證滑塊。")
         else:
             print("✅ 後台登入成功！")
             
@@ -235,8 +425,8 @@ def check_and_ensure_login(page, context):
             json.dump(cookies, f, indent=4, ensure_ascii=False)
         print(f"✅ Cookie 憑證保存完成：{COOKIE_FILE}")
         
-        print("🚀 重新跳轉回目標數據頁面...")
-        page.goto(TARGET_URL, wait_until="domcontentloaded")
+        print(f"🚀 重新跳轉回原始網頁: {original_url}")
+        page.goto(original_url, wait_until="domcontentloaded")
         page.wait_for_timeout(5000)
     else:
         print("✅ 登入狀態檢測通過，已是登入狀態！")
@@ -279,13 +469,21 @@ def run_web_scraper_and_force_download():
             ]
         ) 
         
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-            extra_http_headers={
+        context_options = {
+            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+            "extra_http_headers": {
                 "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
             }
-        )
+        }
+
+        if ENABLE_RECORDING:
+            os.makedirs(RECORDINGS_DIR, exist_ok=True)
+            context_options["record_video_dir"] = RECORDINGS_DIR
+            context_options["record_video_size"] = {"width": 1440, "height": 900}
+            print(f"🎥 [錄影模式] 除錯錄影已開啟，影片檔將保存於：{RECORDINGS_DIR}")
+
+        context = browser.new_context(**context_options)
         
         if cookies:
             cleaned_cookies = []
@@ -340,10 +538,11 @@ def run_web_scraper_and_force_download():
         max_page_load_retries = 3
         page_loaded = False
         
+        active_target_url = get_target_url_with_dates(TARGET_URL, START_DATE, END_DATE)
         for attempt in range(max_page_load_retries):
-            print(f"\n🌐 正在打開目標網頁 (嘗試 {attempt+1}/{max_page_load_retries}): {TARGET_URL}")
+            print(f"\n🌐 正在打開目標網頁 (嘗試 {attempt+1}/{max_page_load_retries}): {active_target_url}")
             try:
-                page.goto(TARGET_URL, wait_until="domcontentloaded", timeout=45000)
+                page.goto(active_target_url, wait_until="domcontentloaded", timeout=45000)
                 print("⏳ 正在等待網頁加載...")
                 try: page.locator(".spinner").wait_for(state="hidden", timeout=15000)
                 except Exception: pass
@@ -378,6 +577,10 @@ def run_web_scraper_and_force_download():
             
         close_ad_popups(page)
         page.wait_for_timeout(2000)
+
+        # 📅 切換自訂日期範圍 (若有設定 START_DATE 與 END_DATE)
+        select_custom_date_range(page, START_DATE, END_DATE)
+
         simulate_human_scrolling(page)
         close_ad_popups(page)
         page.wait_for_timeout(2000)
@@ -413,14 +616,15 @@ def run_web_scraper_and_force_download():
             width = box['width']
             height = box['height']
             
-            start_x_rel = 100  
+            # 一整年 (365天) 數據密度極高，將掃描起點設為 2px，步長設為 2px，確保完整覆蓋一整年 365 天數據
+            start_x_rel = 2  
             end_x_rel = width - 2  
             y_rel = height / 2
             
-            print(f"🖱️ 開始 hover 滑動數據點：從 X={start_x_rel} 到 X={end_x_rel}")
+            print(f"🖱️ 開始一整年高精細 hover 滑動數據點：從 X={start_x_rel} 到 X={end_x_rel}，步長=2px")
             scraped_data_points = {}
             
-            step = 12
+            step = 2
             for x_rel in range(int(start_x_rel), int(end_x_rel), step):
                 close_ad_popups(page)
                 main_canvas.hover(position={"x": x_rel, "y": y_rel}, force=True)
@@ -433,7 +637,7 @@ def run_web_scraper_and_force_download():
                         const isAbsolute = style.includes('position: absolute') || style.includes('position:absolute');
                         const isVisible = d.offsetWidth > 0 && d.offsetHeight > 0;
                         const text = d.innerText || '';
-                        const hasDate = /\\d{4}[-/]\\d{2}[-/]\\d{2}/.test(text) || /\\d{2}[-/]\\d{2}/.test(text);
+                        const hasDate = /\\d{4}[-/./年]\\d{1,2}[-/./月]\\d{1,2}/.test(text) || /\\d{1,2}[-/./月]\\d{1,2}/.test(text);
                         const hasNumbers = /\\d+/.test(text);
                         return isAbsolute && isVisible && (hasDate || hasNumbers);
                     });
@@ -443,13 +647,17 @@ def run_web_scraper_and_force_download():
                 if tooltip_data:
                     lines = [line.strip() for line in tooltip_data.split('\n') if line.strip()]
                     if len(lines) >= 2:
-                        date_line = next((l for l in lines if any(char.isdigit() for char in l) and ('-' in l or '/' in l)), None)
+                        # 定位 Tooltip 中含日期的標題列 (包含年/月/日、-、/ 或 .)
+                        date_line = next((l for l in lines if re.search(r'\d{1,4}[-/.年]\d{1,2}', l)), None)
                         if date_line and date_line not in scraped_data_points:
                             scraped_data_points[date_line] = lines
                             print(f"📊 [滑動抓取] 成功擷取數據點 [{date_line}]")
             
-            print(f"\n🎉 數據 hover 抓取完畢！共取得 {len(scraped_data_points)} 個日期的數據。")
+            video_path = page.video.path() if (page and page.video) else None
+            context.close()
             browser.close()
+            if video_path and os.path.exists(video_path):
+                print(f"🎬 [除錯錄影] 操作錄影已完成並儲存至：{video_path}")
             
             if not scraped_data_points:
                 print("❌ 錯誤：未抓取到任何有效的圖表數據點。")
@@ -459,14 +667,30 @@ def run_web_scraper_and_force_download():
             all_games = set()
             
             for date_line, lines in scraped_data_points.items():
-                date_match = re.search(r'(\d{4}-\d{2}-\d{2})', date_line)
-                if not date_match:
-                    date_match = re.search(r'(\d{2}-\d{2})', date_line)
-                    if date_match: date_str = f"2026-{date_match.group(1)}"
-                    else: continue
+                # 增強型日期提取 (支援 2026-06-26, 2026/06/26, 2026年06月26日, 06-26, 06/26 等)
+                date_match = re.search(r'(\d{4})[./\-\s年](\d{1,2})[./\-\s月](\d{1,2})', date_line)
+                if date_match:
+                    y, m, d = date_match.groups()
+                    date_str = f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
                 else:
-                    date_str = date_match.group(1)
+                    date_match = re.search(r'(\d{1,2})[./\-\s月](\d{1,2})', date_line)
+                    if date_match:
+                        m, d = date_match.groups()
+                        m_int, d_int = int(m), int(d)
+                        calc_year = resolve_year_for_date(m_int, d_int, START_DATE, END_DATE)
+                        date_str = f"{calc_year:04d}-{m_int:02d}-{d_int:02d}"
+                    else:
+                        continue
                     
+                # 🎯 嚴格日期區間校正與過濾：若有指定 START_DATE 或 END_DATE，剔除區間外的日期
+                s_bound = str(START_DATE).strip().replace('/', '-') if START_DATE else None
+                e_bound = str(END_DATE).strip().replace('/', '-') if END_DATE else None
+                
+                if s_bound and date_str < s_bound:
+                    continue
+                if e_bound and date_str > e_bound:
+                    continue
+
                 record = {'日期': date_str}
                 
                 i = 1
@@ -511,7 +735,6 @@ def run_web_scraper_and_force_download():
             print(f"❌ 自動化 Hover 抓取流程失敗: {e}")
             browser.close()
             return False
-
 
 # =====================================================================
 # 【資料分析與週報生成區】
