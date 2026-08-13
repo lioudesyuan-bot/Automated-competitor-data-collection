@@ -46,9 +46,10 @@ RECORDINGS_DIR = os.path.join(DOWNLOAD_DIR, "recordings")
 # =====================================================================
 # 【真人模擬與輔助工具】
 # =====================================================================
-def close_ad_popups(page):
+def close_ad_popups(page, verbose=True):
     """ 🧹 [廣告與彈窗清除] """
-    print("🧹 [廣告清除] 正在檢測並自動清除網頁遮罩、廣告與彈出視窗...")
+    if verbose:
+        print("🧹 [廣告清除] 正在檢測並自動清除網頁遮罩、廣告與彈出視窗...")
     try:
         page.evaluate("""() => {
             const detailTipsClose = document.querySelector('.app-detail-tips-close, .app-detail-tips-close i');
@@ -81,9 +82,11 @@ def close_ad_popups(page):
                 el.style.pointerEvents = 'none';
             });
         }""")
-        print("✅ [廣告清除] 遮罩與廣告清除完畢。")
+        if verbose:
+            print("✅ [廣告清除] 遮罩與廣告清除完畢。")
     except Exception as e:
-        print(f"⚠️ [廣告清除] 清除遮罩時發生非致命錯誤: {e}")
+        if verbose:
+            print(f"⚠️ [廣告清除] 清除遮罩時發生非致命錯誤: {e}")
 
 def simulate_human_scrolling(page):
     """ 📋 [真人模擬滾動] """
@@ -244,8 +247,9 @@ def select_custom_date_range(page, start_date, end_date):
 
         # 5. 驗證 UI 當前日期文字
         try:
-            current_ui_date = date_editor.inner_text().strip() if (date_editor and date_editor.is_visible()) else "未知"
-            print(f"✅ [日期設定] 網頁介面當前顯示之日期區間標籤為：[{current_ui_date}]")
+            current_ui_date = date_editor.inner_text().strip() if (date_editor and date_editor.is_visible()) else ""
+            if current_ui_date and current_ui_date not in ["-", "未知"]:
+                print(f"✅ [日期設定] 網頁介面當前顯示之日期區間標籤為：[{current_ui_date}]")
         except Exception:
             pass
 
@@ -530,10 +534,6 @@ def run_web_scraper_and_force_download():
 
         # 啟動網頁層級的路由攔截
         page.route("**/*", block_unnecessary_requests)
-       
-        
-        page.on("console", lambda msg: print(f"[Page Console] {msg.type}: {msg.text}") if msg.type in ["error", "warning"] or "input" in msg.text.lower() else None)
-        page.on("pageerror", lambda err: print(f"[Page Error] {err}"))
         
         max_page_load_retries = 3
         page_loaded = False
@@ -616,20 +616,34 @@ def run_web_scraper_and_force_download():
             width = box['width']
             height = box['height']
             
-            # 一整年 (365天) 數據密度極高，將掃描起點設為 2px，步長設為 2px，確保完整覆蓋一整年 365 天數據
-            start_x_rel = 2  
+            # 📅 動態計算天數與自動調整探針步長 (Dynamic Step Optimization)
+            days_count = 30
+            if START_DATE and END_DATE:
+                try:
+                    d1 = datetime.strptime(str(START_DATE).replace('/', '-'), "%Y-%m-%d")
+                    d2 = datetime.strptime(str(END_DATE).replace('/', '-'), "%Y-%m-%d")
+                    days_count = max(1, abs((d2 - d1).days) + 1)
+                except Exception:
+                    days_count = 30
+            
+            # 依據日期天數動態切換掃描步長，起點統一鎖定最左側 2px 以保證第 1 天絕不漏標
+            start_x_rel = 2
+            if days_count > 180:
+                step = 2
+            elif days_count > 60:
+                step = 5
+            else:
+                step = 12
+                
             end_x_rel = width - 2  
             y_rel = height / 2
             
-            print(f"🖱️ 開始一整年高精細 hover 滑動數據點：從 X={start_x_rel} 到 X={end_x_rel}，步長=2px")
+            print(f"🖱️ [動態探針] 時間範圍約 {days_count} 天，自動設定掃描起點={start_x_rel}px，步長={step}px (高速高效模式)")
             scraped_data_points = {}
             
-            step = 2
-            for x_rel in range(int(start_x_rel), int(end_x_rel), step):
-                close_ad_popups(page)
-                main_canvas.hover(position={"x": x_rel, "y": y_rel}, force=True)
+            def probe_position(x_pos):
+                main_canvas.hover(position={"x": x_pos, "y": y_rel}, force=True)
                 page.wait_for_timeout(80)
-                
                 tooltip_data = page.evaluate("""() => {
                     const divs = Array.from(document.querySelectorAll('div'));
                     const activeTooltips = divs.filter(d => {
@@ -643,15 +657,22 @@ def run_web_scraper_and_force_download():
                     });
                     return activeTooltips.length > 0 ? activeTooltips.map(el => el.innerText.trim())[0] : null;
                 }""")
-                
                 if tooltip_data:
                     lines = [line.strip() for line in tooltip_data.split('\n') if line.strip()]
                     if len(lines) >= 2:
-                        # 定位 Tooltip 中含日期的標題列 (包含年/月/日、-、/ 或 .)
                         date_line = next((l for l in lines if re.search(r'\d{1,4}[-/.年]\d{1,2}', l)), None)
                         if date_line and date_line not in scraped_data_points:
                             scraped_data_points[date_line] = lines
                             print(f"📊 [滑動抓取] 成功擷取數據點 [{date_line}]")
+
+            close_ad_popups(page, verbose=False)
+            for idx, x_rel in enumerate(range(int(start_x_rel), int(end_x_rel), step)):
+                if idx % 10 == 0:
+                    close_ad_popups(page, verbose=False)
+                probe_position(x_rel)
+                
+            # 🎯 顯式探測 Canvas 最右側末端 (width - 2)，100% 確保最後一天 (如 05-01) 成功擷取到！
+            probe_position(width - 2)
             
             video_path = page.video.path() if (page and page.video) else None
             context.close()
@@ -735,6 +756,7 @@ def run_web_scraper_and_force_download():
             print(f"❌ 自動化 Hover 抓取流程失敗: {e}")
             browser.close()
             return False
+
 
 # =====================================================================
 # 【資料分析與週報生成區】
