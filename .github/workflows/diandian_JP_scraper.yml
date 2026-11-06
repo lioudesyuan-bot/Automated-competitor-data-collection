@@ -33,10 +33,10 @@ jobs:
     - name: Run Scraper Script
       env:
         #  GitHub Secrets環境變數
-        DIANDIAN_USERNAME: ${{ secrets.DIANDIAN_USERNAME_JP }}
-        DIANDIAN_PASSWORD: ${{ secrets.DIANDIAN_PASSWORD_JP }}
-        DIANDIAN_COOKIES_JSON: ${{ secrets.DIANDIAN_JP_COOKIES_JSON }}
-        GOOGLE_WEB_APP_URL: ${{ secrets.GOOGLE_WEB_APP_URL_JP }}
+        DIANDIAN_USERNAME_JP: ${{ secrets.DIANDIAN_USERNAME_JP }}
+        DIANDIAN_PASSWORD_JP: ${{ secrets.DIANDIAN_PASSWORD_JP }}
+        DIANDIAN_JP_COOKIES_JSON: ${{ secrets.DIANDIAN_JP_COOKIES_JSON }}
+        GOOGLE_WEB_APP_URL_JP: ${{ secrets.GOOGLE_WEB_APP_URL_JP }}
       run: |
         python diandian_JP.py
 
@@ -45,6 +45,6 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: diandian-runtime-data
+        name: diandian_JP-runtime-data
         path: ./data/
         retention-days: 7
