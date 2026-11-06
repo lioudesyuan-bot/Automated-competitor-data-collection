@@ -1,1 +1,50 @@
+name: diandian Data Auto Scraper
 
+# 觸發條件
+on:
+  schedule:
+   - cron: '19 21 * * 2'
+  workflow_dispatch: #  GitHub手動點擊按鈕執行
+
+jobs:
+  run-scraper:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. 複製 GitHub 專案程式碼
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    # 2. 設定 Python 環境
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+         # 快取 pip 依賴項目加快後續執行速度
+
+    # 3. 安裝必要套件與 Playwright 瀏覽器核心
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pandas openpyxl requests playwright
+        playwright install chromium --with-deps
+
+    # 4. 執行網頁爬蟲並同步至 Google 試算表
+    - name: Run Scraper Script
+      env:
+        #  GitHub Secrets環境變數
+        DIANDIAN_USERNAME: ${{ secrets.DIANDIAN_USERNAME_JP }}
+        DIANDIAN_PASSWORD: ${{ secrets.DIANDIAN_PASSWORD_JP }}
+        DIANDIAN_COOKIES_JSON: ${{ secrets.DIANDIAN_JP_COOKIES_JSON }}
+        GOOGLE_WEB_APP_URL: ${{ secrets.GOOGLE_WEB_APP_URL_JP }}
+      run: |
+        python diandian_JP.py
+
+    # 5. 【選用防呆】若腳本生成了新的 Cookie，將其保存回 Artifacts 供下次排錯使用
+    - name: Upload Diagnostic Logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: diandian-runtime-data
+        path: ./data/
+        retention-days: 7
