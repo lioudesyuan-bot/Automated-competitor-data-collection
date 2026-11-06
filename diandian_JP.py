@@ -590,26 +590,19 @@ def run_web_scraper_and_force_download():
             print("🔍 正在定位主要趨勢圖 Canvas...")
             main_canvas = None
             
-            # ⏳ 給予雲端瀏覽器充分的時間等待圖表非同步渲染
-            page.wait_for_timeout(5000)
-            close_ad_popups(page, verbose=False)
-
-            for retry in range(40):  # 增加重試次數至 40 次（約 40 秒）
+            for retry in range(30):
                 canvas_count = page.locator("canvas").count()
                 for idx in range(canvas_count):
                     try:
                         loc = page.locator("canvas").nth(idx)
                         box = loc.bounding_box()
-                        # 💡 將寬度與高度門檻適度放寬，確保雲端佈局下也能順利鎖定
-                        if box and box['width'] > 300 and box['height'] > 100:
+                        if box and box['width'] > 500:
                             main_canvas = loc
                             print(f"✅ 成功鎖定 Canvas #{idx}: w={box['width']}, h={box['height']}")
                             break
                     except Exception:
                         continue
-                if main_canvas: 
-                    break
-                print(f"⏳ 正在等待 Canvas 圖表渲染 (嘗試 {retry+1}/40)...")
+                if main_canvas: break
                 page.wait_for_timeout(1000)
                 
             if not main_canvas:
