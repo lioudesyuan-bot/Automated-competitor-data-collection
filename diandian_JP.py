@@ -444,7 +444,7 @@ def run_web_scraper_and_force_download():
     print(f"\n[{datetime.now()}] 🔄 正在載入本地 Cookie 並啟動瀏覽器...")
     
     # 💡 優先從 GitHub Actions 傳入的環境變數讀取外部傳入的 Cookie
-    env_cookies = os.getenv("DIANDIAN_COOKIES_JSON")
+    env_cookies = os.getenv("DIANDIAN_JP_COOKIES_JSON")
     if env_cookies:
         try:
             with open(COOKIE_FILE, "w", encoding="utf-8") as f:
