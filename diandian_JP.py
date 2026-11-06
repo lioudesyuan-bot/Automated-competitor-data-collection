@@ -7,6 +7,7 @@ import requests
 from datetime import datetime
 import pandas as pd
 from playwright.sync_api import sync_playwright
+from urllib.parse import urlparse, parse_qs, unquote
 
 # 設定標準輸出/錯誤編碼為 UTF-8，避免編碼錯誤
 if hasattr(sys.stdout, 'reconfigure'):
